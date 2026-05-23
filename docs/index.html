@@ -20,7 +20,6 @@
       padding: 2rem 1rem;
       gap: 1.5rem;
     }
- 
     .key-card {
       width: 320px;
       background: #ffffff;
@@ -43,19 +42,16 @@
     }
     .gym-name { font-size: 15px; font-weight: 700; color: #111; text-align: center; margin-bottom: 3px; }
     .gym-info { font-size: 10.5px; color: #333; text-align: center; line-height: 1.7; margin-bottom: 16px; }
-    .bc-lines { display: flex; align-items: flex-end; height: 56px; width: 260px; }
+    canvas { display: block; }
     .bc-num { font-size: 13px; color: #111; font-family: monospace; margin-top: 6px; letter-spacing: 2px; font-weight: 600; }
- 
     .show-btn {
       width: 320px; padding: 15px;
       background: #111; color: white;
       border: none; border-radius: 14px;
       font-size: 16px; font-weight: 600;
-      cursor: pointer; letter-spacing: 0.3px;
+      cursor: pointer;
     }
- 
     .hint { font-size: 12px; color: #888; text-align: center; max-width: 280px; line-height: 1.5; }
- 
     .fs-overlay {
       display: none;
       position: fixed; top:0; left:0; right:0; bottom:0;
@@ -79,13 +75,11 @@
     .fs-hole { position: absolute; top: 15px; right: 17px; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid #bbb; background: #eee; }
     .fs-gym { font-size: 18px; font-weight: 700; color: #111; margin-bottom: 4px; }
     .fs-info { font-size: 11px; color: #333; text-align: center; line-height: 1.7; margin-bottom: 18px; }
-    .fs-bc { display: flex; align-items: flex-end; height: 80px; width: min(280px, 80vw); }
     .fs-num { font-size: 16px; color: #111; font-family: monospace; margin-top: 8px; letter-spacing: 3px; font-weight: 700; }
     .fs-close { margin-top: 2rem; padding: 13px 48px; background: white; color: #111; border: none; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; }
   </style>
 </head>
 <body>
- 
   <div class="key-card">
     <div class="key-hole"></div>
     <div class="gym-name">Thunder Gym</div>
@@ -93,13 +87,12 @@
       1524 W. Flagler St., Miami, FL 33135<br>
       305-642-0413 • www.miamifinessgroup.com
     </div>
-    <div class="bc-lines" id="bc-sm"></div>
+    <canvas id="bc-sm"></canvas>
     <div class="bc-num">50091</div>
   </div>
  
   <button class="show-btn" onclick="openFS()">&#9654; Show at the gym</button>
- 
-  <div class="hint">Save this page to your Home Screen in Safari for quick access</div>
+  <div class="hint">Add this page to your Home Screen in Safari for quick access</div>
  
   <div class="fs-overlay" id="fs">
     <div class="fs-card">
@@ -109,36 +102,101 @@
         1524 W. Flagler St., Miami, FL 33135<br>
         305-642-0413 • www.miamifinessgroup.com
       </div>
-      <div class="fs-bc" id="bc-lg"></div>
+      <canvas id="bc-lg"></canvas>
       <div class="fs-num">50091</div>
     </div>
     <button class="fs-close" onclick="closeFS()">Done</button>
   </div>
  
   <script>
-    const PAT = [2,1,2,1,3,1,1,2,1,3,2,1,1,2,3,1,2,1,1,2,2,1,3,1,2,1,1,3,2,1,
-                 1,2,2,1,3,2,1,1,2,1,3,1,1,2,2,1,1,3,2,1,2,1,1,2,3,1,1,2,2,1,
-                 3,1,2,1,1,2,1,3,2,1,3,1,1,2,1,2,3,1,1,2,2,1,3,1,1,2,1,3,2,1];
+    // Real Code 128 barcode encoder
+    const CODE128 = {
+      START_B: 104,
+      STOP: 106,
+      chars: (() => {
+        const t = [];
+        // Code 128B full table (values 0-105 + stop)
+        const patterns = [
+          '11011001100','11001101100','11001100110','10010011000','10010001100',
+          '10001001100','10011001000','10011000100','10001100100','11001001000',
+          '11001000100','11000100100','10110011100','10011011100','10011001110',
+          '10111001100','10011101100','10011100110','11001110010','11001011100',
+          '11001001110','11011100100','11001110100','11101101110','11101001100',
+          '11100101100','11100100110','11101100100','11100110100','11100110010',
+          '11011011000','11011000110','11000110110','10100011000','10001011000',
+          '10001000110','10110001000','10001101000','10001100010','11010001000',
+          '11000101000','11000100010','10110111000','10110001110','10001101110',
+          '10111011000','10111000110','10001110110','11101110110','11010001110',
+          '11000101110','11011101000','11011100010','11011101110','11101011000',
+          '11101000110','11100010110','11101101000','11101100010','11100011010',
+          '11101111010','11001000010','11110001010','10100110000','10100001100',
+          '10010110000','10010000110','10000101100','10000100110','10110010000',
+          '10110000100','10011010000','10011000010','10000110100','10000110010',
+          '11000010010','11001010000','11110111010','11000010100','10001111010',
+          '10100111100','10010111100','10010011110','10111100100','10011110100',
+          '10011110010','11110100100','11110010100','11110010010','11011011110',
+          '11011110110','11110110110','10101111000','10100011110','10001011110',
+          '10111101000','10111100010','11110101000','11110100010','10111011110',
+          '10111101110','11101011110','11110101110','11010000100','11010010000',
+          '11010011100','1100011101011'
+        ];
+        return patterns;
+      })()
+    };
  
-    function drawBarcode(id, h, totalW) {
-      const el = document.getElementById(id);
-      el.innerHTML = '';
-      const total = PAT.reduce((a,b)=>a+b,0);
-      const unit = totalW / total;
-      PAT.forEach((w,i) => {
-        const div = document.createElement('div');
-        const isBar = i%2===0;
-        const barH = isBar ? h*(0.68 + (i%9)*0.035) : h;
-        div.style.cssText = `width:${w*unit}px;height:${Math.min(barH,h)}px;background:${isBar?'#111':'transparent'};align-self:flex-end;flex-shrink:0;`;
-        el.appendChild(div);
-      });
+    function encode128(text) {
+      const START_B = 104;
+      const STOP = 106;
+      let codes = [START_B];
+      let checksum = START_B;
+      for (let i = 0; i < text.length; i++) {
+        const val = text.charCodeAt(i) - 32;
+        codes.push(val);
+        checksum += val * (i + 1);
+      }
+      codes.push(checksum % 103);
+      codes.push(STOP);
+      return codes;
     }
  
-    function openFS() { document.getElementById('fs').classList.add('open'); }
-    function closeFS() { document.getElementById('fs').classList.remove('open'); }
+    function drawCode128(canvasId, text, barH, quietZone) {
+      const codes = encode128(text);
+      const patterns = CODE128.chars;
+      let binary = '';
+      codes.forEach((c, i) => {
+        if (i === codes.length - 1) {
+          binary += '1100011101011';
+        } else {
+          binary += patterns[c];
+        }
+      });
+      binary += '11';
  
-    drawBarcode('bc-sm', 56, 260);
-    drawBarcode('bc-lg', 80, 280);
+      const barW = 2;
+      const totalW = binary.length * barW + quietZone * 2;
+      const canvas = document.getElementById(canvasId);
+      canvas.width = totalW;
+      canvas.height = barH;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, totalW, barH);
+      ctx.fillStyle = '#111';
+      for (let i = 0; i < binary.length; i++) {
+        if (binary[i] === '1') {
+          ctx.fillRect(quietZone + i * barW, 0, barW, barH);
+        }
+      }
+    }
+ 
+    function openFS() {
+      document.getElementById('fs').classList.add('open');
+      drawCode128('bc-lg', '50091', 90, 16);
+    }
+    function closeFS() {
+      document.getElementById('fs').classList.remove('open');
+    }
+ 
+    drawCode128('bc-sm', '50091', 60, 10);
   </script>
 </body>
 </html>
